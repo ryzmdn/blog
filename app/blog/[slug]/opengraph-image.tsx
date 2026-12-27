@@ -1,5 +1,9 @@
 import { ImageResponse } from "next/og";
 import { formatDate, getPublishedPostBySlug } from "@/lib/posts";
+import {
+  resolveOgAvatarUrl,
+  resolvePublicAuthor,
+} from "@/lib/admin/author-schema";
 
 export const runtime = "nodejs";
 export const alt = "Blog Post";
@@ -13,11 +17,7 @@ const getAssetData = async (authorAvatar?: string) => {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
-    const resolvedAvatarUrl = authorAvatar
-      ? authorAvatar.startsWith("http://") || authorAvatar.startsWith("https://")
-        ? authorAvatar
-        : `${baseUrl}${authorAvatar}`
-      : undefined;
+    const resolvedAvatarUrl = resolveOgAvatarUrl(authorAvatar, baseUrl);
 
     const assetUrls = {
       clashDisplay: `${baseUrl}/fonts/ClashDisplay-Semibold.ttf`,
@@ -175,8 +175,8 @@ export default async function Image({
       return new Response("Blog post not found", { status: 404 });
     }
 
-    const authorDetails = post.author;
-    const assetData = await getAssetData(authorDetails?.avatarUrl ?? undefined);
+    const authorDetails = resolvePublicAuthor(post.author);
+    const assetData = await getAssetData(authorDetails.avatarUrl ?? undefined);
 
     return new ImageResponse(
       (
@@ -210,9 +210,10 @@ export default async function Image({
                     <img
                       src={
                         assetData?.authorAvatarBase64 ||
-                        (authorDetails.avatarUrl?.startsWith("http")
-                          ? authorDetails.avatarUrl
-                          : `${process.env.NEXT_PUBLIC_SITE_URL}${authorDetails.avatarUrl}`)
+                        resolveOgAvatarUrl(
+                          authorDetails.avatarUrl,
+                          process.env.NEXT_PUBLIC_SITE_URL
+                        )
                       }
                       alt={authorDetails.name}
                       width={32}
