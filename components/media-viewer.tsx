@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 interface MediaViewerProps {
   src: string;
   alt?: string;
+  title?: string;
   type?: "image" | "video";
   className?: string;
   width?: number;
@@ -14,6 +15,7 @@ interface MediaViewerProps {
 export function MediaViewer({
   src,
   alt = "",
+  title,
   type = "image",
   className,
   width,
@@ -38,18 +40,21 @@ export function MediaViewer({
       );
     }
 
-    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-    return <img {...mediaProps} />;
+    return <img {...mediaProps} alt={alt} />;
   };
 
   return (
-    <div className="my-6 w-full">
+    <figure className="my-6 w-full not-prose">
       <div className="relative w-full aspect-video">{renderMedia()}</div>
-    </div>
+      {title ? (
+        <figcaption className="mt-2 text-center text-xs text-muted-foreground">
+          {title}
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }
 
-// Helper components for easier MDX usage
 export function ImageViewer(props: Omit<MediaViewerProps, "type">) {
   return <MediaViewer {...props} type="image" />;
 }

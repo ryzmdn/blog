@@ -147,4 +147,24 @@
     border-top-left-radius: 0 !important;
     border-bottom-right-radius: 0 !important;
   }
+
+  [data-rehype-pretty-code-figure] {
+    @apply my-6 overflow-hidden rounded-lg border border-border bg-muted/40;
+  }
+
+  [data-rehype-pretty-code-figure] pre {
+    @apply overflow-x-auto p-4 text-sm leading-relaxed m-0 bg-transparent;
+  }
+
+  [data-rehype-pretty-code-figure] code {
+    @apply grid min-w-full break-words font-mono text-sm;
+  }
+
+  [data-rehype-pretty-code-figure] code[data-theme*=" "] span {
+    color: var(--shiki-light);
+  }
+
+  .dark [data-rehype-pretty-code-figure] code[data-theme*=" "] span {
+    color: var(--shiki-dark);
+  }
 }
