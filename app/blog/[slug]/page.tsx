@@ -11,6 +11,7 @@ import { PromoContent } from "@/components/promo-content";
 import { FlickeringGrid } from "@/components/ui/flickering-grid";
 import { HashScrollHandler } from "@/components/hash-scroll-handler";
 import { PostBody } from "@/components/markdown/post-body";
+import { ViewCounter } from "@/components/view-counter";
 import {
   formatDate,
   getPostSlugs,
@@ -89,6 +90,7 @@ export default async function BlogPost({ params }: PageProps) {
             <span className="text-muted-foreground">
               {post.readTime} min read
             </span>
+            <ViewCounter postId={post.id} initialViews={post.views} />
           </div>
 
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium tracking-tighter text-balance">

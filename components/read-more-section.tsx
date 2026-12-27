@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatDate, getRelatedPosts } from "@/lib/posts";
+import { formatViewCount } from "@/lib/view-counter";
 
 interface ReadMoreSectionProps {
   currentSlug: string;
@@ -49,9 +50,12 @@ export async function ReadMoreSection({
                   <p className="text-muted-foreground text-sm line-clamp-3 group-hover:underline underline-offset-4">
                     {post.description}
                   </p>
-                  <time className="block text-xs font-medium text-muted-foreground">
-                    {formattedDate}
-                  </time>
+                  <div className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
+                    <time>{formattedDate}</time>
+                    <span className="tabular-nums">
+                      {formatViewCount(post.views)}
+                    </span>
+                  </div>
                 </div>
               </Link>
             );
