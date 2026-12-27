@@ -1,0 +1,5 @@
+minimumReleaseAgeExclude:
+  - '@fumari/image-size@0.1.3'
+  - fumadocs-core@17.0.7
+  - fumadocs-mdx@16.1.7
+  - fumadocs-ui@17.0.7
