@@ -1,33 +1,15 @@
-import { blogSource } from "@/lib/source";
 import { Suspense } from "react";
 import { BlogCard } from "@/components/blog-card";
 import { TagFilter } from "@/components/tag-filter";
 import { FlickeringGrid } from "@/components/ui/flickering-grid";
+import {
+  buildTagCounts,
+  filterPostsByTag,
+  formatDate,
+  listPublishedPosts,
+} from "@/lib/posts";
 
-interface BlogData {
-  title: string;
-  description: string;
-  date: string;
-  tags?: string[];
-  featured?: boolean;
-  readTime?: string;
-  author?: string;
-  authorImage?: string;
-  thumbnail?: string;
-}
-
-interface BlogPage {
-  url: string;
-  data: BlogData;
-}
-
-const formatDate = (date: Date): string => {
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-};
+export const revalidate = 300;
 
 export default async function HomePage({
   searchParams,
@@ -35,36 +17,11 @@ export default async function HomePage({
   searchParams: Promise<{ tag?: string }>;
 }) {
   const resolvedSearchParams = await searchParams;
-  const allPages = blogSource.getPages() as BlogPage[];
-  const sortedBlogs = allPages.sort((a, b) => {
-    const dateA = new Date(a.data.date).getTime();
-    const dateB = new Date(b.data.date).getTime();
-    return dateB - dateA;
-  });
-
-  const allTags = [
-    "All",
-    ...Array.from(
-      new Set(sortedBlogs.flatMap((blog) => blog.data.tags || []))
-    ).sort(),
-  ];
+  const sortedBlogs = await listPublishedPosts();
+  const { tags: allTags, counts: tagCounts } = buildTagCounts(sortedBlogs);
 
   const selectedTag = resolvedSearchParams.tag || "All";
-  const filteredBlogs =
-    selectedTag === "All"
-      ? sortedBlogs
-      : sortedBlogs.filter((blog) => blog.data.tags?.includes(selectedTag));
-
-  const tagCounts = allTags.reduce((acc, tag) => {
-    if (tag === "All") {
-      acc[tag] = sortedBlogs.length;
-    } else {
-      acc[tag] = sortedBlogs.filter((blog) =>
-        blog.data.tags?.includes(tag)
-      ).length;
-    }
-    return acc;
-  }, {} as Record<string, number>);
+  const filteredBlogs = filterPostsByTag(sortedBlogs, selectedTag);
 
   return (
     <div className="min-h-screen bg-background relative">
@@ -107,22 +64,32 @@ export default async function HomePage({
               filteredBlogs.length < 4 ? "border-b" : "border-b-0"
             }`}
           >
-            {filteredBlogs.map((blog) => {
-              const date = new Date(blog.data.date);
-              const formattedDate = formatDate(date);
+            {filteredBlogs.length === 0 ? (
+              <div className="col-span-full py-16 px-6 text-center">
+                <p className="text-base font-medium text-foreground">
+                  No articles published yet
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Published notes will appear here once available.
+                </p>
+              </div>
+            ) : (
+              filteredBlogs.map((blog) => {
+                const formattedDate = formatDate(blog.publishedAt);
 
-              return (
-                <BlogCard
-                  key={blog.url}
-                  url={blog.url}
-                  title={blog.data.title}
-                  description={blog.data.description}
-                  date={formattedDate}
-                  thumbnail={blog.data.thumbnail}
-                  showRightBorder={filteredBlogs.length < 3}
-                />
-              );
-            })}
+                return (
+                  <BlogCard
+                    key={blog.url}
+                    url={blog.url}
+                    title={blog.title}
+                    description={blog.description}
+                    date={formattedDate}
+                    thumbnail={blog.thumbnailUrl ?? undefined}
+                    showRightBorder={filteredBlogs.length < 3}
+                  />
+                );
+              })
+            )}
           </div>
         </Suspense>
       </div>

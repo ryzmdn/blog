@@ -42,6 +42,7 @@ function printResult(name, ok, detail) {
 
 async function main() {
   loadEnvFile(path.resolve(process.cwd(), ".env.local"));
+  loadEnvFile(path.resolve(process.cwd(), ".env"));
 
   const requiredVars = [
     "NEXT_PUBLIC_SUPABASE_URL",

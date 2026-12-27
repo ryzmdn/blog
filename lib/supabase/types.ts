@@ -1,6 +1,6 @@
 export type PostStatus = "draft" | "published" | "scheduled";
 
-export interface AuthorRow {
+export type AuthorRow = {
   id: string;
   name: string;
   position: string;
@@ -9,7 +9,7 @@ export interface AuthorRow {
   updated_at: string;
 }
 
-export interface AuthorInsert {
+export type AuthorInsert = {
   id?: string;
   name: string;
   position: string;
@@ -18,7 +18,7 @@ export interface AuthorInsert {
   updated_at?: string;
 }
 
-export interface AuthorUpdate {
+export type AuthorUpdate = {
   id?: string;
   name?: string;
   position?: string;
@@ -27,7 +27,7 @@ export interface AuthorUpdate {
   updated_at?: string;
 }
 
-export interface PostRow {
+export type PostRow = {
   id: string;
   slug: string;
   title: string;
@@ -46,7 +46,7 @@ export interface PostRow {
   search_vector?: unknown;
 }
 
-export interface PostInsert {
+export type PostInsert = {
   id?: string;
   slug: string;
   title: string;
@@ -64,7 +64,7 @@ export interface PostInsert {
   updated_at?: string;
 }
 
-export interface PostUpdate {
+export type PostUpdate = {
   id?: string;
   slug?: string;
   title?: string;
@@ -82,7 +82,7 @@ export interface PostUpdate {
   updated_at?: string;
 }
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       authors: {
