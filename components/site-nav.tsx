@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SearchDialog } from "@/components/search-dialog";
 
 export function SiteNav() {
   return (
@@ -22,7 +23,8 @@ export function SiteNav() {
         </Link>
 
         <div className="flex flex-1 w-full justify-end">
-          <nav className="flex items-center">
+          <nav className="flex items-center gap-2">
+            <SearchDialog />
             <ThemeToggle />
           </nav>
         </div>

@@ -1,6 +1,9 @@
 import { ImageResponse } from "next/og";
-import { blogSource } from "@/lib/source";
-import { getAuthor, isValidAuthor, type AuthorKey } from "@/lib/authors";
+import { formatDate, getPublishedPostBySlug } from "@/lib/posts";
+import {
+  resolveOgAvatarUrl,
+  resolvePublicAuthor,
+} from "@/lib/admin/author-schema";
 
 export const runtime = "nodejs";
 export const alt = "Blog Post";
@@ -14,11 +17,13 @@ const getAssetData = async (authorAvatar?: string) => {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
+    const resolvedAvatarUrl = resolveOgAvatarUrl(authorAvatar, baseUrl);
+
     const assetUrls = {
       clashDisplay: `${baseUrl}/fonts/ClashDisplay-Semibold.ttf`,
       cabinetGrotesk: `${baseUrl}/fonts/CabinetGrotesk-Medium.ttf`,
       logo: `${baseUrl}/riznotes-logo.png`,
-      ...(authorAvatar && { authorAvatar: `${baseUrl}${authorAvatar}` }),
+      ...(resolvedAvatarUrl && { authorAvatar: resolvedAvatarUrl }),
     };
 
     const fetchPromises = [
@@ -157,30 +162,21 @@ const styles = {
   },
 } as const;
 
-export default async function Image({ params }: { params: { slug: string } }) {
+export default async function Image({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   try {
-    const page = await blogSource.getPage([params.slug]);
+    const { slug } = await params;
+    const post = await getPublishedPostBySlug(slug);
 
-    if (!page) {
+    if (!post) {
       return new Response("Blog post not found", { status: 404 });
     }
 
-    const authorKey = page.data.author as string;
-    const authorDetails =
-      authorKey && isValidAuthor(authorKey)
-        ? getAuthor(authorKey as AuthorKey)
-        : null;
-
-    const assetData = await getAssetData(authorDetails?.avatar);
-
-    const formatDate = (dateString: string) => {
-      const date = new Date(dateString);
-      return date.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    };
+    const authorDetails = resolvePublicAuthor(post.author);
+    const assetData = await getAssetData(authorDetails.avatarUrl ?? undefined);
 
     return new ImageResponse(
       (
@@ -202,19 +198,22 @@ export default async function Image({ params }: { params: { slug: string } }) {
                 height={80}
                 style={styles.logo}
               />
-              <h1 style={styles.title}>{page.data.title}</h1>
-              {page.data.description && (
-                <p style={styles.summary}>{page.data.description}</p>
+              <h1 style={styles.title}>{post.title}</h1>
+              {post.description && (
+                <p style={styles.summary}>{post.description}</p>
               )}
             </div>
             <div style={styles.metaContainer}>
               {authorDetails && (
                 <div style={{ ...styles.metaBase, ...styles.authorMeta }}>
-                  {(assetData?.authorAvatarBase64 || authorDetails.avatar) && (
+                  {(assetData?.authorAvatarBase64 || authorDetails.avatarUrl) && (
                     <img
                       src={
                         assetData?.authorAvatarBase64 ||
-                        `${process.env.NEXT_PUBLIC_SITE_URL}${authorDetails.avatar}`
+                        resolveOgAvatarUrl(
+                          authorDetails.avatarUrl,
+                          process.env.NEXT_PUBLIC_SITE_URL
+                        )
                       }
                       alt={authorDetails.name}
                       width={32}
@@ -225,12 +224,12 @@ export default async function Image({ params }: { params: { slug: string } }) {
                   <span>{authorDetails.name}</span>
                 </div>
               )}
-              {authorDetails && page.data.date && (
+              {authorDetails && post.publishedAt && (
                 <span style={styles.dotSeparator}>•</span>
               )}
-              {page.data.date && (
+              {post.publishedAt && (
                 <p style={{ ...styles.metaBase, ...styles.dateMeta }}>
-                  {formatDate(page.data.date)}
+                  {formatDate(post.publishedAt)}
                 </p>
               )}
             </div>

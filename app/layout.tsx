@@ -3,8 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { siteConfig } from "@/lib/site";
 import { metadataKeywords } from "./metadata";
-import { SiteNav } from "@/components/site-nav";
-import Footer from "@/components/footer";
+import { PublicChrome } from "@/components/public-chrome";
 import "@/app/globals.css";
 
 export const viewport: Viewport = {
@@ -39,7 +38,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
+      className={`${GeistSans.variable} ${GeistMono.variable} antialiased overflow-x-hidden`}
       suppressHydrationWarning
     >
       <body className="w-full overflow-x-hidden">
@@ -49,9 +48,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <SiteNav />
-          {children}
-          <Footer />
+          <PublicChrome>{children}</PublicChrome>
         </ThemeProvider>
       </body>
     </html>

@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { blogSource } from "@/lib/source";
+import { getPublishedPostBySlug } from "@/lib/posts";
 import { siteConfig } from "@/lib/site";
 
 export async function generateMetadata({
@@ -17,9 +17,9 @@ export async function generateMetadata({
       };
     }
 
-    const page = blogSource.getPage([slug]);
+    const post = await getPublishedPostBySlug(slug);
 
-    if (!page) {
+    if (!post) {
       return {
         title: "Blog Not Found",
         description: "The requested blog post could not be found.",
@@ -28,13 +28,14 @@ export async function generateMetadata({
 
     const ogUrl = `${siteConfig.url}/blog/${slug}`;
     const ogImage = `${ogUrl}/opengraph-image`;
+    const authorName = post.author?.name || "Riz Notes";
 
     return {
-      title: page.data.title,
-      description: page.data.description,
+      title: post.title,
+      description: post.description,
       keywords: [
-        page.data.title,
-        ...(page.data.tags || []),
+        post.title,
+        ...post.tags,
         "Blog",
         "Article",
         "Web Development",
@@ -44,11 +45,11 @@ export async function generateMetadata({
       ],
       authors: [
         {
-          name: page.data.author || "Riz Notes",
+          name: authorName,
           url: siteConfig.url,
         },
       ],
-      creator: page.data.author || "Riz Notes",
+      creator: authorName,
       publisher: "Riz Notes",
       robots: {
         index: true,
@@ -62,30 +63,30 @@ export async function generateMetadata({
         },
       },
       openGraph: {
-        title: page.data.title,
-        description: page.data.description,
+        title: post.title,
+        description: post.description,
         type: "article",
         url: ogUrl,
-        publishedTime: page.data.date,
-        authors: [page.data.author || "Riz Notes"],
-        tags: page.data.tags,
+        publishedTime: post.publishedAt,
+        authors: [authorName],
+        tags: post.tags,
         images: [
           {
-            url: page.data.thumbnail || ogImage,
+            url: post.thumbnailUrl || ogImage,
             width: 1200,
             height: 630,
-            alt: page.data.title,
+            alt: post.title,
           },
         ],
         siteName: siteConfig.name,
       },
       twitter: {
         card: "summary_large_image",
-        title: page.data.title,
-        description: page.data.description,
-        images: [page.data.thumbnail || ogImage],
-        creator: "@dillionverma",
-        site: "@dillionverma",
+        title: post.title,
+        description: post.description,
+        images: [post.thumbnailUrl || ogImage],
+        creator: "@riznotes",
+        site: "@riznotes",
       },
       alternates: {
         canonical: ogUrl,
