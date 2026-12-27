@@ -23,7 +23,7 @@ export async function listPublishedPosts(): Promise<PostSummary[]> {
   const { data, error } = await supabase
     .from("posts")
     .select(POST_SUMMARY_SELECT)
-    .eq("status", "published")
+    .in("status", ["published", "scheduled"])
     .not("published_at", "is", null)
     .lte("published_at", nowIso)
     .order("published_at", { ascending: false });
@@ -50,7 +50,7 @@ export async function getPublishedPostBySlug(
     .from("posts")
     .select(POST_SUMMARY_SELECT)
     .eq("slug", slug)
-    .eq("status", "published")
+    .in("status", ["published", "scheduled"])
     .not("published_at", "is", null)
     .lte("published_at", nowIso)
     .maybeSingle();
@@ -73,7 +73,7 @@ export async function getPostSlugs(): Promise<string[]> {
   const { data, error } = await supabase
     .from("posts")
     .select("slug")
-    .eq("status", "published")
+    .in("status", ["published", "scheduled"])
     .not("published_at", "is", null)
     .lte("published_at", nowIso);
 

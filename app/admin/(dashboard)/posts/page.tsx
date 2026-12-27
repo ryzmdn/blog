@@ -4,6 +4,7 @@ import { listAdminPosts } from "@/lib/admin/posts";
 import { formatDate } from "@/lib/post-utils";
 import { Button } from "@/components/ui/button";
 import { PostRowActions } from "@/components/admin/post-row-actions";
+import { StatusBadge } from "@/components/admin/status-badge";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -132,9 +133,7 @@ export default async function AdminPostsPage({
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-border bg-muted/50 capitalize">
-                        {post.status}
-                      </span>
+                      <StatusBadge status={post.status} />
                     </td>
                     <td className="py-3 px-4 text-xs text-muted-foreground">
                       {post.authorName ?? "Riz Notes"}

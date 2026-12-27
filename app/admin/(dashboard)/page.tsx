@@ -3,24 +3,9 @@ import { requireAdmin } from "@/lib/auth";
 import { getDashboardOverview } from "@/lib/admin/stats";
 import { formatDate } from "@/lib/post-utils";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/admin/status-badge";
 
 export const dynamic = "force-dynamic";
-
-function StatusLabel({ status }: { status: "draft" | "published" | "scheduled" }) {
-  const styles = {
-    published: "bg-foreground/10 text-foreground border-border",
-    draft: "bg-muted text-muted-foreground border-border",
-    scheduled: "bg-muted/60 text-foreground border-border",
-  }[status];
-
-  return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border capitalize ${styles}`}
-    >
-      {status}
-    </span>
-  );
-}
 
 export default async function AdminOverviewPage() {
   await requireAdmin();
@@ -108,7 +93,7 @@ export default async function AdminOverviewPage() {
                     <span className="text-xs text-muted-foreground tabular-nums">
                       {post.views.toLocaleString("en-US")} views
                     </span>
-                    <StatusLabel status={post.status} />
+                    <StatusBadge status={post.status} />
                   </div>
                 </Link>
               ))}

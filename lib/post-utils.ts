@@ -66,7 +66,10 @@ export function isPostPublishedNow(
   post: { status: PostStatus; publishedAt: string | null },
   now: Date = new Date()
 ): boolean {
-  if (post.status !== "published" || !post.publishedAt) {
+  if (
+    (post.status !== "published" && post.status !== "scheduled") ||
+    !post.publishedAt
+  ) {
     return false;
   }
   const publishedTime = new Date(post.publishedAt).getTime();

@@ -88,7 +88,7 @@ create policy "Public can read published posts"
   for select
   to anon, authenticated
   using (
-    status = 'published'
+    status in ('published', 'scheduled')
     and published_at is not null
     and published_at <= now()
   );
@@ -102,7 +102,7 @@ as $$
   update public.posts
   set views = views + 1
   where id = post_id
-    and status = 'published'
+    and status in ('published', 'scheduled')
     and published_at is not null
     and published_at <= now()
   returning views;
@@ -121,7 +121,7 @@ as $$
   from public.posts p
   cross join websearch_to_tsquery('simple', trim(search_query)) q
   where trim(coalesce(search_query, '')) <> ''
-    and p.status = 'published'
+    and p.status in ('published', 'scheduled')
     and p.published_at is not null
     and p.published_at <= now()
     and p.search_vector @@ q
