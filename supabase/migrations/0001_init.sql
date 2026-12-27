@@ -25,17 +25,7 @@ create table if not exists public.posts (
   author_id uuid references public.authors(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  search_vector tsvector generated always as (
-    setweight(to_tsvector('simple', coalesce(title, '')), 'A') ||
-    setweight(
-      to_tsvector(
-        'simple',
-        coalesce(description, '') || ' ' || coalesce(array_to_string(tags, ' '), '')
-      ),
-      'B'
-    ) ||
-    setweight(to_tsvector('simple', coalesce(content_markdown, '')), 'C')
-  ) stored
+  search_vector tsvector
 );
 
 create index if not exists posts_status_published_at_idx
@@ -71,6 +61,31 @@ create trigger posts_set_updated_at
   before update on public.posts
   for each row
   execute function public.set_updated_at();
+
+create or replace function public.posts_update_search_vector()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.search_vector :=
+    setweight(to_tsvector('simple', coalesce(new.title, '')), 'A') ||
+    setweight(
+      to_tsvector(
+        'simple',
+        coalesce(new.description, '') || ' ' || coalesce(array_to_string(new.tags, ' '), '')
+      ),
+      'B'
+    ) ||
+    setweight(to_tsvector('simple', coalesce(new.content_markdown, '')), 'C');
+  return new;
+end;
+$$;
+
+drop trigger if exists posts_search_vector_trigger on public.posts;
+create trigger posts_search_vector_trigger
+  before insert or update of title, description, tags, content_markdown on public.posts
+  for each row
+  execute function public.posts_update_search_vector();
 
 alter table public.authors enable row level security;
 alter table public.posts enable row level security;

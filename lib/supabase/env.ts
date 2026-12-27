@@ -1,20 +1,39 @@
-export function getRequiredEnv(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
+export function getFirstAvailableEnv(names: string[]): string {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) {
+      return value;
+    }
   }
-  return value;
+  throw new Error(
+    `Missing required environment variable. Expected one of: ${names.join(", ")}`
+  );
+}
+
+export function getRequiredEnv(name: string): string {
+  return getFirstAvailableEnv([name]);
 }
 
 export function getSupabasePublicEnv() {
   return {
-    url: getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
-    anonKey: getRequiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+    url: getFirstAvailableEnv(["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"]),
+    anonKey: getFirstAvailableEnv([
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    ]),
   };
 }
 
 export function getSupabaseServiceRoleKey(): string {
-  return getRequiredEnv("SUPABASE_SERVICE_ROLE_KEY");
+  return getFirstAvailableEnv([
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+  ]);
+}
+
+export function getSupabaseJwksUrl(): string | null {
+  return process.env.SUPABASE_JWKS_URL?.trim() || null;
 }
 
 export function getAdminEmail(): string {
