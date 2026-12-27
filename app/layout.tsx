@@ -38,7 +38,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
+      className={`${GeistSans.variable} ${GeistMono.variable} antialiased overflow-x-hidden`}
       suppressHydrationWarning
     >
       <body className="w-full overflow-x-hidden">

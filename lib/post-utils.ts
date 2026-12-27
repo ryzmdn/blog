@@ -177,3 +177,64 @@ export function filterPostsByTag(
 export function normalizeSearchQuery(query: string): string {
   return query.trim().replace(/\s+/g, " ");
 }
+
+export type PostSortOption = "newest" | "oldest" | "most-viewed" | "quickest";
+
+export function normalizeSortOption(value?: string | null): PostSortOption {
+  if (
+    value === "oldest" ||
+    value === "most-viewed" ||
+    value === "quickest" ||
+    value === "newest"
+  ) {
+    return value;
+  }
+  return "newest";
+}
+
+export function sortPosts(
+  posts: PostSummary[],
+  sort: PostSortOption
+): PostSummary[] {
+  return [...posts].sort((a, b) => {
+    if (sort === "oldest") {
+      return (
+        new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime()
+      );
+    }
+    if (sort === "most-viewed") {
+      if (b.views !== a.views) {
+        return b.views - a.views;
+      }
+      return (
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+      );
+    }
+    if (sort === "quickest") {
+      if (a.readTime !== b.readTime) {
+        return a.readTime - b.readTime;
+      }
+      return (
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+      );
+    }
+    return (
+      new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+  });
+}
+
+export function filterPosts(
+  posts: PostSummary[],
+  options: {
+    tag?: string;
+    featuredOnly?: boolean;
+    sort?: PostSortOption;
+  }
+): PostSummary[] {
+  let result = filterPostsByTag(posts, options.tag ?? "All");
+  if (options.featuredOnly) {
+    result = result.filter((post) => post.featured);
+  }
+  return sortPosts(result, options.sort ?? "newest");
+}
