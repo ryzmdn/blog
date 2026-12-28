@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BlogCard } from "@/components/blog-card";
 import { BlogFilterBar } from "@/components/blog-filter-bar";
@@ -9,8 +10,16 @@ import {
   listPublishedPosts,
   normalizeSortOption,
 } from "@/lib/posts";
+import { buildCanonicalUrl } from "@/lib/seo";
+import { siteConfig } from "@/lib/site";
 
 export const revalidate = 300;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: buildCanonicalUrl(siteConfig.url, "/"),
+  },
+};
 
 export default async function HomePage({
   searchParams,

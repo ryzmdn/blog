@@ -84,6 +84,31 @@ export async function getPostSlugs(): Promise<string[]> {
   return (data ?? []).map((row) => row.slug);
 }
 
+export async function listPublishedPostSitemapEntries(): Promise<
+  { slug: string; publishedAt: string; updatedAt: string }[]
+> {
+  const supabase = createSupabasePublicClient();
+  const nowIso = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("slug, published_at, updated_at, created_at")
+    .in("status", ["published", "scheduled"])
+    .not("published_at", "is", null)
+    .lte("published_at", nowIso)
+    .order("published_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to list sitemap posts: ${error.message}`);
+  }
+
+  return (data ?? []).map((row) => ({
+    slug: row.slug,
+    publishedAt: row.published_at ?? row.created_at,
+    updatedAt: row.updated_at ?? row.published_at ?? row.created_at,
+  }));
+}
+
 export async function getAllTagsWithCounts(): Promise<{
   tags: string[];
   counts: Record<string, number>;

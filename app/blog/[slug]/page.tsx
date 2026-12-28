@@ -17,6 +17,8 @@ import {
   getPostSlugs,
   getPublishedPostBySlug,
 } from "@/lib/posts";
+import { buildBlogPostingJsonLd, serializeJsonLd } from "@/lib/seo";
+import { siteConfig } from "@/lib/site";
 
 export const revalidate = 300;
 export { generateMetadata } from "./metadata";
@@ -48,9 +50,18 @@ export default async function BlogPost({ params }: PageProps) {
   }
 
   const formattedDate = formatDate(post.publishedAt);
+  const jsonLd = buildBlogPostingJsonLd({
+    post,
+    siteUrl: siteConfig.url,
+    siteName: siteConfig.name,
+  });
 
   return (
     <div className="min-h-screen bg-background relative">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <HashScrollHandler />
       <div className="absolute top-0 left-0 z-0 w-full h-[200px] [mask-image:linear-gradient(to_top,transparent_25%,black_95%)]">
         <FlickeringGrid
