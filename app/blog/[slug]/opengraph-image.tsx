@@ -1,9 +1,7 @@
 import { ImageResponse } from "next/og";
 import { formatDate, getPublishedPostBySlug } from "@/lib/posts";
-import {
-  resolveOgAvatarUrl,
-  resolvePublicAuthor,
-} from "@/lib/admin/author-schema";
+import { resolvePublicAuthor } from "@/lib/admin/author-schema";
+import { loadLocalOgAssets } from "@/lib/og-assets";
 
 export const runtime = "nodejs";
 export const alt = "Blog Post";
@@ -12,74 +10,6 @@ export const size = {
   height: 630,
 };
 export const contentType = "image/png";
-
-const getAssetData = async (authorAvatar?: string) => {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL;
-
-    const resolvedAvatarUrl = resolveOgAvatarUrl(authorAvatar, baseUrl);
-
-    const assetUrls = {
-      clashDisplay: `${baseUrl}/fonts/ClashDisplay-Semibold.ttf`,
-      cabinetGrotesk: `${baseUrl}/fonts/CabinetGrotesk-Medium.ttf`,
-      logo: `${baseUrl}/riznotes-logo.png`,
-      ...(resolvedAvatarUrl && { authorAvatar: resolvedAvatarUrl }),
-    };
-
-    const fetchPromises = [
-      fetch(assetUrls.clashDisplay),
-      fetch(assetUrls.cabinetGrotesk),
-      fetch(assetUrls.logo),
-    ];
-
-    if (assetUrls.authorAvatar) {
-      fetchPromises.push(fetch(assetUrls.authorAvatar));
-    }
-
-    const responses = await Promise.all(fetchPromises);
-    const [clashDisplayRes, cabinetGroteskRes, logoRes, authorAvatarRes] =
-      responses;
-
-    if (!clashDisplayRes.ok || !cabinetGroteskRes.ok || !logoRes.ok) {
-      return null;
-    }
-
-    const assetPromises = [
-      clashDisplayRes.arrayBuffer(),
-      cabinetGroteskRes.arrayBuffer(),
-      logoRes.arrayBuffer(),
-    ];
-
-    if (authorAvatarRes && authorAvatarRes.ok) {
-      assetPromises.push(authorAvatarRes.arrayBuffer());
-    }
-
-    const assetBuffers = await Promise.all(assetPromises);
-    const [clashDisplay, cabinetGrotesk, logoImage, authorAvatarImage] =
-      assetBuffers;
-
-    const logoBase64 = `data:image/png;base64,${Buffer.from(logoImage).toString(
-      "base64"
-    )}`;
-
-    let authorAvatarBase64: string | undefined;
-    if (authorAvatarImage) {
-      authorAvatarBase64 = `data:image/png;base64,${Buffer.from(
-        authorAvatarImage
-      ).toString("base64")}`;
-    }
-
-    return {
-      clashDisplay,
-      cabinetGrotesk,
-      logoBase64,
-      authorAvatarBase64,
-    };
-  } catch (error) {
-    console.error("Error loading assets:", error);
-    return null;
-  }
-};
 
 const styles = {
   wrapper: {
@@ -151,6 +81,7 @@ const styles = {
     height: "32px",
     borderRadius: "50%",
     border: "2px solid black",
+    objectFit: "cover",
   },
   dateMeta: {
     color: "black",
@@ -176,7 +107,7 @@ export default async function Image({
     }
 
     const authorDetails = resolvePublicAuthor(post.author);
-    const assetData = await getAssetData(authorDetails.avatarUrl ?? undefined);
+    const assetData = await loadLocalOgAssets(authorDetails.avatarUrl);
 
     return new ImageResponse(
       (
@@ -188,16 +119,15 @@ export default async function Image({
         >
           <div style={styles.container}>
             <div style={styles.titleContainer}>
-              <img
-                src={
-                  assetData?.logoBase64 ||
-                  `${process.env.NEXT_PUBLIC_SITE_URL}/riznotes-logo.png`
-                }
-                alt="Riz Notes Logo"
-                width={80}
-                height={80}
-                style={styles.logo}
-              />
+              {assetData?.logoDataUri ? (
+                <img
+                  src={assetData.logoDataUri}
+                  alt="Riz Notes Logo"
+                  width={80}
+                  height={80}
+                  style={styles.logo}
+                />
+              ) : null}
               <h1 style={styles.title}>{post.title}</h1>
               {post.description && (
                 <p style={styles.summary}>{post.description}</p>
@@ -206,21 +136,15 @@ export default async function Image({
             <div style={styles.metaContainer}>
               {authorDetails && (
                 <div style={{ ...styles.metaBase, ...styles.authorMeta }}>
-                  {(assetData?.authorAvatarBase64 || authorDetails.avatarUrl) && (
+                  {assetData?.authorAvatarDataUri ? (
                     <img
-                      src={
-                        assetData?.authorAvatarBase64 ||
-                        resolveOgAvatarUrl(
-                          authorDetails.avatarUrl,
-                          process.env.NEXT_PUBLIC_SITE_URL
-                        )
-                      }
+                      src={assetData.authorAvatarDataUri}
                       alt={authorDetails.name}
                       width={32}
                       height={32}
                       style={styles.authorAvatar}
                     />
-                  )}
+                  ) : null}
                   <span>{authorDetails.name}</span>
                 </div>
               )}

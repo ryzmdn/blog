@@ -28,7 +28,7 @@ export async function generateMetadata({
 
     const ogUrl = `${siteConfig.url}/blog/${slug}`;
     const ogImage = `${ogUrl}/opengraph-image`;
-    const authorName = post.author?.name || "Riz Notes";
+    const authorName = post.author?.name || siteConfig.author.name;
 
     return {
       title: post.title,
@@ -85,8 +85,6 @@ export async function generateMetadata({
         title: post.title,
         description: post.description,
         images: [post.thumbnailUrl || ogImage],
-        creator: "@riznotes",
-        site: "@riznotes",
       },
       alternates: {
         canonical: ogUrl,

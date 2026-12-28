@@ -72,20 +72,11 @@ async function uploadPublicAsset(supabase, localRelativePath, targetFolder) {
   return data.publicUrl;
 }
 
-const SEED_AUTHORS = [
-  {
-    key: "dillion",
-    name: "Dillion Verma",
-    position: "Software Engineer",
-    avatar: "/authors/dillion.png",
-  },
-  {
-    key: "arghya",
-    name: "Arghya Das",
-    position: "Design System Engineer",
-    avatar: "/authors/arghya.png",
-  },
-];
+const PRIMARY_AUTHOR = {
+  name: "Rizky Ramadhan",
+  position: "Content Writer",
+  avatar: "/authors/rizky-ramadhan.png",
+};
 
 async function upsertAuthor(supabase, seed) {
   const avatarUrl = await uploadPublicAsset(supabase, seed.avatar, "authors");
@@ -160,12 +151,8 @@ async function main() {
     },
   });
 
-  const authorMap = new Map();
-  for (const seed of SEED_AUTHORS) {
-    const id = await upsertAuthor(supabase, seed);
-    authorMap.set(seed.key, id);
-    console.log(`[AUTHOR] ${seed.name} -> ${id}`);
-  }
+  const primaryAuthorId = await upsertAuthor(supabase, PRIMARY_AUTHOR);
+  console.log(`[AUTHOR] ${PRIMARY_AUTHOR.name} -> ${primaryAuthorId}`);
 
   const contentDir = path.resolve(process.cwd(), "blog", "content");
   if (!fs.existsSync(contentDir)) {
@@ -190,11 +177,7 @@ async function main() {
       "thumbnails"
     );
 
-    const authorKey =
-      typeof frontmatter.author === "string"
-        ? frontmatter.author.trim().toLowerCase()
-        : "";
-    const authorId = authorMap.get(authorKey) ?? null;
+    const authorId = primaryAuthorId;
 
     const publishedAt = frontmatter.date
       ? new Date(String(frontmatter.date)).toISOString()

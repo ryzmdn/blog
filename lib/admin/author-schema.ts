@@ -19,9 +19,9 @@ export function resolvePublicAuthor(
 ): PublicAuthorFallback {
   if (!author) {
     return {
-      name: "Riz Notes",
-      position: "Personal Notes",
-      avatarUrl: null,
+      name: "Rizky Ramadhan",
+      position: "Content Writer",
+      avatarUrl: "/authors/rizky-ramadhan.png",
     };
   }
   return author;

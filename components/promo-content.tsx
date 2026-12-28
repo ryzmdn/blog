@@ -1,6 +1,7 @@
-/* eslint-disable @next/next/no-img-element */
 import React from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { siteConfig } from "@/lib/site";
 
 interface PromoContentProps {
   variant?: "desktop" | "mobile";
@@ -16,25 +17,25 @@ export function PromoContent({
       <div className={cn("border-t border-border bg-muted/20 p-3", className)}>
         <div className="flex items-center gap-3">
           <img
-            src="/riznotes-logo.png"
-            alt="Riz Notes"
-            className="w-8 h-8 rounded object-cover shrink-0"
+            src={siteConfig.author.avatarUrl}
+            alt={siteConfig.author.name}
+            className="w-8 h-8 rounded-full object-cover shrink-0 border border-border"
           />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-foreground/90 truncate">
-              Riz Notes
+              {siteConfig.name}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              Personal tech notes &amp; blog
+              {siteConfig.author.name} · {siteConfig.author.position}
             </p>
           </div>
-          <a
-            href="#"
+          <Link
+            href="/"
             className="text-xs text-primary hover:text-primary/80 font-medium"
             onClick={(e) => e.stopPropagation()}
           >
-            Learn more
-          </a>
+            Read notes
+          </Link>
         </div>
       </div>
     );
@@ -46,17 +47,16 @@ export function PromoContent({
     >
       <div className="flex flex-col gap-4">
         <img
-          src="https://res.cloudinary.com/dhaonb1vn/image/upload/v1797389217/me_2_ysjief.jpg"
-          alt="Riz Notes"
+          src={siteConfig.promoImage}
+          alt={siteConfig.author.name}
           className="w-full h-40 rounded-md object-cover"
         />
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-semibold tracking-tighter">
-            Riz Notes
+            {siteConfig.name}
           </h3>
           <p className="text-sm text-muted-foreground">
-            Riz Notes is a personal space for sharing web development
-            tutorials, insights, and notes.
+            {siteConfig.description}
           </p>
         </div>
       </div>
