@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { getSecurityHeaders } from "./lib/security-headers";
 
 const publicSupabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
@@ -10,6 +11,7 @@ const publicSupabaseKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   transpilePackages: ["geist"],
   env: {
     ...(publicSupabaseUrl
@@ -26,11 +28,15 @@ const nextConfig: NextConfig = {
         hostname: "**.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
-      {
-        protocol: 'https',
-        hostname: 'res.cloudinary.com',
-      },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: getSecurityHeaders(process.env.NODE_ENV === "production"),
+      },
+    ];
   },
 };
 
