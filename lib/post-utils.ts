@@ -29,9 +29,18 @@ export interface Post extends PostSummary {
   updatedAt: string;
 }
 
-export interface PostWithAuthorRow extends PostRow {
+export type PostSummaryRow = Omit<
+  PostRow,
+  "content_markdown" | "search_vector"
+> & {
   authors?: AuthorRow | AuthorRow[] | null;
-}
+};
+
+export type PostDetailRow = PostRow & {
+  authors?: AuthorRow | AuthorRow[] | null;
+};
+
+export type PostWithAuthorRow = PostDetailRow;
 
 export function formatDate(dateInput: string | Date): string {
   const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
@@ -105,7 +114,7 @@ export function mapAuthorRow(
   };
 }
 
-export function mapPostRowToSummary(row: PostWithAuthorRow): PostSummary {
+export function mapPostRowToSummary(row: PostSummaryRow): PostSummary {
   const authorRow = extractAuthorRow(row.authors);
 
   return {
@@ -124,7 +133,7 @@ export function mapPostRowToSummary(row: PostWithAuthorRow): PostSummary {
   };
 }
 
-export function mapPostRowToPost(row: PostWithAuthorRow): Post {
+export function mapPostRowToPost(row: PostDetailRow): Post {
   return {
     ...mapPostRowToSummary(row),
     contentMarkdown: row.content_markdown,

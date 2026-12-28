@@ -7,13 +7,17 @@ import {
   normalizeSearchQuery,
   sortPostsByPublishedAtDesc,
   type Post,
+  type PostDetailRow,
   type PostSummary,
-  type PostWithAuthorRow,
+  type PostSummaryRow,
 } from "@/lib/post-utils";
 
 export * from "@/lib/post-utils";
 
-const POST_SUMMARY_SELECT =
+export const POST_SUMMARY_SELECT =
+  "id, slug, title, description, thumbnail_url, status, published_at, featured, tags, read_time, views, author_id, created_at, updated_at, authors(id, name, position, avatar_url, created_at, updated_at)";
+
+export const POST_DETAIL_SELECT =
   "id, slug, title, description, content_markdown, thumbnail_url, status, published_at, featured, tags, read_time, views, author_id, created_at, updated_at, authors(id, name, position, avatar_url, created_at, updated_at)";
 
 export async function listPublishedPosts(): Promise<PostSummary[]> {
@@ -32,7 +36,7 @@ export async function listPublishedPosts(): Promise<PostSummary[]> {
     throw new Error(`Failed to list published posts: ${error.message}`);
   }
 
-  const rows = (data ?? []) as PostWithAuthorRow[];
+  const rows = (data ?? []) as PostSummaryRow[];
   return sortPostsByPublishedAtDesc(rows.map(mapPostRowToSummary));
 }
 
@@ -48,7 +52,7 @@ export async function getPublishedPostBySlug(
 
   const { data, error } = await supabase
     .from("posts")
-    .select(POST_SUMMARY_SELECT)
+    .select(POST_DETAIL_SELECT)
     .eq("slug", slug)
     .in("status", ["published", "scheduled"])
     .not("published_at", "is", null)
@@ -63,7 +67,7 @@ export async function getPublishedPostBySlug(
     return null;
   }
 
-  return mapPostRowToPost(data as PostWithAuthorRow);
+  return mapPostRowToPost(data as PostDetailRow);
 }
 
 export async function getPostSlugs(): Promise<string[]> {
