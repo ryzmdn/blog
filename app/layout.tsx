@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { siteConfig } from "@/lib/site";
@@ -57,6 +58,7 @@ export default function RootLayout({
         >
           <PublicChrome>{children}</PublicChrome>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );

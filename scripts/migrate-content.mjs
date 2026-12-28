@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { createClient } from "@supabase/supabase-js";
-import { convertMdxToMarkdown, parseReadTimeMinutes } from "../lib/mdx-converter.ts";
+import { convertMdxToMarkdown, parseReadTimeMinutes } from "./mdx-converter.mjs";
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) {

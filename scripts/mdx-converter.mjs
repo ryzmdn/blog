@@ -1,4 +1,4 @@
-function extractAttribute(attrs: string, name: string): string {
+function extractAttribute(attrs, name) {
   const doubleQuoted = new RegExp(`${name}\\s*=\\s*"([^"]*)"`, "i").exec(attrs);
   if (doubleQuoted) {
     return doubleQuoted[1].trim();
@@ -10,7 +10,7 @@ function extractAttribute(attrs: string, name: string): string {
   return "";
 }
 
-function htmlListToMarkdown(html: string): string {
+function htmlListToMarkdown(html) {
   let output = html
     .replace(/<strong[^>]*>([\s\S]*?)<\/strong>/gi, "**$1**")
     .replace(/<b[^>]*>([\s\S]*?)<\/b>/gi, "**$1**")
@@ -18,8 +18,8 @@ function htmlListToMarkdown(html: string): string {
     .replace(/<i[^>]*>([\s\S]*?)<\/i>/gi, "*$1*")
     .replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, "`$1`");
 
-  const listItems: string[] = [];
-  output = output.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_match, inner: string) => {
+  const listItems = [];
+  output = output.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_match, inner) => {
     const cleaned = inner.replace(/\s+/g, " ").trim();
     if (cleaned) {
       listItems.push(`- ${cleaned}`);
@@ -46,7 +46,7 @@ function htmlListToMarkdown(html: string): string {
     .trim();
 }
 
-export function convertMdxToMarkdown(mdxBody: string): string {
+export function convertMdxToMarkdown(mdxBody) {
   let result = mdxBody;
 
   result = result.replace(/<Author\b[^>]*\/>/gi, "");
@@ -54,7 +54,7 @@ export function convertMdxToMarkdown(mdxBody: string): string {
 
   result = result.replace(
     /<(?:ImageViewer|MediaViewer)\b([\s\S]*?)\/>/gi,
-    (_match, attrs: string) => {
+    (_match, attrs) => {
       const src = extractAttribute(attrs, "src");
       if (!src) {
         return "";
@@ -71,12 +71,12 @@ export function convertMdxToMarkdown(mdxBody: string): string {
 
   result = result.replace(
     /<Accordion\b[^>]*>([\s\S]*?)<\/Accordion>/gi,
-    (_match, innerAccordion: string) => {
-      const items: string[] = [];
+    (_match, innerAccordion) => {
+      const items = [];
       const itemRegex =
         /<AccordionItem\b[^>]*>[\s\S]*?<AccordionTrigger\b[^>]*>([\s\S]*?)<\/AccordionTrigger>[\s\S]*?<AccordionContent\b[^>]*>([\s\S]*?)<\/AccordionContent>[\s\S]*?<\/AccordionItem>/gi;
 
-      let itemMatch: RegExpExecArray | null;
+      let itemMatch;
       while ((itemMatch = itemRegex.exec(innerAccordion)) !== null) {
         const title = itemMatch[1].replace(/<[^>]+>/g, "").trim() || "Details";
         const body = htmlListToMarkdown(itemMatch[2]);
@@ -95,10 +95,7 @@ export function convertMdxToMarkdown(mdxBody: string): string {
   return result.replace(/\n{3,}/g, "\n\n").trim();
 }
 
-export function parseReadTimeMinutes(
-  rawReadTime: unknown,
-  fallbackMarkdown: string
-): number {
+export function parseReadTimeMinutes(rawReadTime, fallbackMarkdown) {
   if (typeof rawReadTime === "number" && Number.isFinite(rawReadTime)) {
     return Math.max(1, Math.round(rawReadTime));
   }
