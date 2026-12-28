@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { authorFormSchema } from "@/lib/admin/author-schema";
+import {
+  authorFormSchema,
+  parseAuthorLinks,
+} from "@/lib/admin/author-schema";
 import { listPostSlugsByAuthor } from "@/lib/admin/authors";
 
 export interface AuthorActionState {
@@ -13,6 +16,7 @@ export interface AuthorActionState {
 
 function revalidateAuthorRelatedPaths(slugs: string[]) {
   revalidatePath("/");
+  revalidatePath("/about");
   revalidatePath("/admin");
   revalidatePath("/admin/authors");
   revalidatePath("/admin/posts");
@@ -29,10 +33,32 @@ export async function saveAuthorAction(
   await requireAdmin();
 
   const rawAvatar = String(formData.get("avatar_url") ?? "").trim();
+  const rawBio = String(formData.get("bio") ?? "");
+  const rawLinks = String(formData.get("links") ?? "[]");
+
+  let parsedRawLinks: unknown = [];
+  try {
+    parsedRawLinks = JSON.parse(rawLinks);
+  } catch {
+    return { error: "Invalid links format." };
+  }
+
+  const normalizedLinks = Array.isArray(parsedRawLinks)
+    ? parsedRawLinks.filter(
+        (item) =>
+          item &&
+          typeof item === "object" &&
+          (String((item as { label?: unknown }).label ?? "").trim() !== "" ||
+            String((item as { url?: unknown }).url ?? "").trim() !== "")
+      )
+    : [];
+
   const parsed = authorFormSchema.safeParse({
     name: formData.get("name"),
     position: formData.get("position"),
     avatar_url: rawAvatar || null,
+    bio: rawBio,
+    links: normalizedLinks,
   });
 
   if (!parsed.success) {
@@ -43,6 +69,7 @@ export async function saveAuthorAction(
 
   const supabase = createSupabaseAdminClient();
   const payload = parsed.data;
+  const cleanLinks = parseAuthorLinks(payload.links);
 
   if (authorId) {
     const { error } = await supabase
@@ -51,6 +78,8 @@ export async function saveAuthorAction(
         name: payload.name,
         position: payload.position,
         avatar_url: payload.avatar_url ?? null,
+        bio: payload.bio,
+        links: cleanLinks,
       })
       .eq("id", authorId);
 
@@ -71,6 +100,8 @@ export async function saveAuthorAction(
     name: payload.name,
     position: payload.position,
     avatar_url: payload.avatar_url ?? null,
+    bio: payload.bio,
+    links: cleanLinks,
   });
 
   if (error) {

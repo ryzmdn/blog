@@ -4,7 +4,9 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AuthorCard } from "@/components/author-card";
+import { parseAuthorLinks } from "@/lib/admin/author-schema";
 import type { AdminAuthorItem } from "@/lib/admin/authors";
+import type { AuthorLink } from "@/lib/supabase/types";
 import {
   deleteAuthorAction,
   saveAuthorAction,
@@ -23,6 +25,8 @@ export function AuthorsManager({ authors }: AuthorsManagerProps) {
   const [name, setName] = useState("");
   const [position, setPosition] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [bio, setBio] = useState("");
+  const [links, setLinks] = useState<AuthorLink[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -45,6 +49,8 @@ export function AuthorsManager({ authors }: AuthorsManagerProps) {
         setName("");
         setPosition("");
         setAvatarUrl("");
+        setBio("");
+        setLinks([]);
         router.refresh();
       }
       return result;
@@ -57,6 +63,8 @@ export function AuthorsManager({ authors }: AuthorsManagerProps) {
     setName(author.name);
     setPosition(author.position);
     setAvatarUrl(author.avatar_url ?? "");
+    setBio(author.bio ?? "");
+    setLinks(parseAuthorLinks(author.links));
     setUploadError(null);
   };
 
@@ -65,7 +73,29 @@ export function AuthorsManager({ authors }: AuthorsManagerProps) {
     setName("");
     setPosition("");
     setAvatarUrl("");
+    setBio("");
+    setLinks([]);
     setUploadError(null);
+  };
+
+  const addLinkRow = () => {
+    setLinks((prev) => [...prev, { label: "", url: "" }]);
+  };
+
+  const updateLinkRow = (
+    index: number,
+    field: keyof AuthorLink,
+    value: string
+  ) => {
+    setLinks((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item
+      )
+    );
+  };
+
+  const removeLinkRow = (index: number) => {
+    setLinks((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const handleAvatarUpload = async (
@@ -123,6 +153,8 @@ export function AuthorsManager({ authors }: AuthorsManagerProps) {
           action={formAction}
           className="border border-border rounded-lg bg-card p-5 flex flex-col gap-4"
         >
+          <input type="hidden" name="links" value={JSON.stringify(links)} />
+
           <div className="flex items-center justify-between">
             <h2 className="text-base font-medium tracking-tight">
               {editingAuthor ? "Edit author" : "Add author"}
@@ -177,7 +209,7 @@ export function AuthorsManager({ authors }: AuthorsManagerProps) {
               required
               value={position}
               onChange={(e) => setPosition(e.target.value)}
-              placeholder="Software Engineer"
+              placeholder="Content Writer"
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring"
             />
           </div>
@@ -219,11 +251,76 @@ export function AuthorsManager({ authors }: AuthorsManagerProps) {
             />
           </div>
 
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="bio" className="text-xs font-medium text-foreground">
+              Bio
+            </label>
+            <textarea
+              id="bio"
+              name="bio"
+              rows={3}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Short bio shown on the About page"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring resize-y"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-foreground">Links</span>
+              <button
+                type="button"
+                onClick={addLinkRow}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                Add link
+              </button>
+            </div>
+            {links.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {links.map((item, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={item.label}
+                      onChange={(e) =>
+                        updateLinkRow(index, "label", e.target.value)
+                      }
+                      placeholder="GitHub"
+                      className="h-8 w-28 shrink-0 rounded-md border border-input bg-background px-2.5 text-xs text-foreground outline-none focus:border-ring"
+                    />
+                    <input
+                      type="url"
+                      value={item.url}
+                      onChange={(e) =>
+                        updateLinkRow(index, "url", e.target.value)
+                      }
+                      placeholder="https://..."
+                      className="h-8 flex-1 min-w-0 rounded-md border border-input bg-background px-2.5 text-xs text-foreground outline-none focus:border-ring"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeLinkRow(index)}
+                      className="text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                No links added yet.
+              </p>
+            )}
+          </div>
+
           <div className="pt-2 border-t border-border flex items-center justify-between gap-4">
             <AuthorCard
               author={{
                 name: name || "Preview Name",
-                position: position || "Position",
+                position: position || "Content Writer",
                 avatarUrl: avatarUrl || null,
               }}
             />

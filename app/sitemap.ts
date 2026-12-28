@@ -17,6 +17,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return buildSitemapEntries({
     baseUrl: siteConfig.url,
     posts,
-    includeAbout: false,
+    includeAbout: true,
   });
 }

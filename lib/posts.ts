@@ -1,6 +1,10 @@
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import type { PostRow } from "@/lib/supabase/types";
 import {
+  resolveAboutProfile,
+  type AboutAuthorProfile,
+} from "@/lib/admin/author-schema";
+import {
   buildTagCounts,
   mapPostRowToPost,
   mapPostRowToSummary,
@@ -164,4 +168,24 @@ export async function searchPosts(query: string): Promise<PostSummary[]> {
 
   const rows = (data ?? []) as PostRow[];
   return rows.map((row) => mapPostRowToSummary(row));
+}
+
+export async function getPrimaryAuthorProfile(): Promise<AboutAuthorProfile> {
+  try {
+    const supabase = createSupabasePublicClient();
+    const { data, error } = await supabase
+      .from("authors")
+      .select("name, position, avatar_url, bio, links")
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) {
+      return resolveAboutProfile(null);
+    }
+
+    return resolveAboutProfile(data);
+  } catch {
+    return resolveAboutProfile(null);
+  }
 }
