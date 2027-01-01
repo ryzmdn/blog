@@ -154,6 +154,80 @@ async function main() {
     hasFailure = true;
   }
 
+  const { data: schemaHealth, error: schemaError } = await supabase.rpc(
+    "get_schema_health"
+  );
+
+  if (schemaError || !schemaHealth) {
+    printResult(
+      "schema:get_schema_health",
+      false,
+      schemaError
+        ? `${schemaError.message} (apply supabase/migrations/0003_schema_health_rpc.sql)`
+        : "empty response"
+    );
+    hasFailure = true;
+  } else {
+    const rlsAuthors = Boolean(schemaHealth.rls?.authors);
+    const rlsPosts = Boolean(schemaHealth.rls?.posts);
+    printResult("rls:authors", rlsAuthors, rlsAuthors ? "enabled" : "disabled");
+    printResult("rls:posts", rlsPosts, rlsPosts ? "enabled" : "disabled");
+    if (!rlsAuthors || !rlsPosts) {
+      hasFailure = true;
+    }
+
+    const policies = Array.isArray(schemaHealth.policies)
+      ? schemaHealth.policies
+      : [];
+    const requiredPolicies = [
+      "Public can read authors",
+      "Public can read published posts",
+    ];
+    for (const policy of requiredPolicies) {
+      const exists = policies.includes(policy);
+      printResult(`policy:${policy}`, exists, exists ? "present" : "missing");
+      if (!exists) {
+        hasFailure = true;
+      }
+    }
+
+    const indexes = Array.isArray(schemaHealth.indexes)
+      ? schemaHealth.indexes
+      : [];
+    const requiredIndexes = [
+      "posts_slug_key",
+      "posts_status_published_at_idx",
+      "posts_search_vector_gin_idx",
+    ];
+    for (const indexName of requiredIndexes) {
+      const exists = indexes.includes(indexName);
+      printResult(`index:${indexName}`, exists, exists ? "present" : "missing");
+      if (!exists) {
+        hasFailure = true;
+      }
+    }
+
+    const triggers = Array.isArray(schemaHealth.triggers)
+      ? schemaHealth.triggers
+      : [];
+    const requiredTriggers = [
+      "authors_set_updated_at",
+      "posts_set_updated_at",
+      "posts_search_vector_trigger",
+    ];
+    for (const triggerName of requiredTriggers) {
+      const exists = triggers.includes(triggerName);
+      printResult(
+        `trigger:${triggerName}`,
+        exists,
+        exists ? "present" : "missing"
+      );
+      if (!exists) {
+        hasFailure = true;
+      }
+    }
+  }
+
   if (hasFailure) {
     process.exitCode = 1;
   }

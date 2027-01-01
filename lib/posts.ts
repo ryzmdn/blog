@@ -1,19 +1,27 @@
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import type { PostRow } from "@/lib/supabase/types";
 import {
+  resolveAboutProfile,
+  type AboutAuthorProfile,
+} from "@/lib/admin/author-schema";
+import {
   buildTagCounts,
   mapPostRowToPost,
   mapPostRowToSummary,
   normalizeSearchQuery,
   sortPostsByPublishedAtDesc,
   type Post,
+  type PostDetailRow,
   type PostSummary,
-  type PostWithAuthorRow,
+  type PostSummaryRow,
 } from "@/lib/post-utils";
 
 export * from "@/lib/post-utils";
 
-const POST_SUMMARY_SELECT =
+export const POST_SUMMARY_SELECT =
+  "id, slug, title, description, thumbnail_url, status, published_at, featured, tags, read_time, views, author_id, created_at, updated_at, authors(id, name, position, avatar_url, created_at, updated_at)";
+
+export const POST_DETAIL_SELECT =
   "id, slug, title, description, content_markdown, thumbnail_url, status, published_at, featured, tags, read_time, views, author_id, created_at, updated_at, authors(id, name, position, avatar_url, created_at, updated_at)";
 
 export async function listPublishedPosts(): Promise<PostSummary[]> {
@@ -32,7 +40,7 @@ export async function listPublishedPosts(): Promise<PostSummary[]> {
     throw new Error(`Failed to list published posts: ${error.message}`);
   }
 
-  const rows = (data ?? []) as PostWithAuthorRow[];
+  const rows = (data ?? []) as PostSummaryRow[];
   return sortPostsByPublishedAtDesc(rows.map(mapPostRowToSummary));
 }
 
@@ -48,7 +56,7 @@ export async function getPublishedPostBySlug(
 
   const { data, error } = await supabase
     .from("posts")
-    .select(POST_SUMMARY_SELECT)
+    .select(POST_DETAIL_SELECT)
     .eq("slug", slug)
     .in("status", ["published", "scheduled"])
     .not("published_at", "is", null)
@@ -63,7 +71,7 @@ export async function getPublishedPostBySlug(
     return null;
   }
 
-  return mapPostRowToPost(data as PostWithAuthorRow);
+  return mapPostRowToPost(data as PostDetailRow);
 }
 
 export async function getPostSlugs(): Promise<string[]> {
@@ -82,6 +90,31 @@ export async function getPostSlugs(): Promise<string[]> {
   }
 
   return (data ?? []).map((row) => row.slug);
+}
+
+export async function listPublishedPostSitemapEntries(): Promise<
+  { slug: string; publishedAt: string; updatedAt: string }[]
+> {
+  const supabase = createSupabasePublicClient();
+  const nowIso = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("slug, published_at, updated_at, created_at")
+    .in("status", ["published", "scheduled"])
+    .not("published_at", "is", null)
+    .lte("published_at", nowIso)
+    .order("published_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to list sitemap posts: ${error.message}`);
+  }
+
+  return (data ?? []).map((row) => ({
+    slug: row.slug,
+    publishedAt: row.published_at ?? row.created_at,
+    updatedAt: row.updated_at ?? row.published_at ?? row.created_at,
+  }));
 }
 
 export async function getAllTagsWithCounts(): Promise<{
@@ -135,4 +168,24 @@ export async function searchPosts(query: string): Promise<PostSummary[]> {
 
   const rows = (data ?? []) as PostRow[];
   return rows.map((row) => mapPostRowToSummary(row));
+}
+
+export async function getPrimaryAuthorProfile(): Promise<AboutAuthorProfile> {
+  try {
+    const supabase = createSupabasePublicClient();
+    const { data, error } = await supabase
+      .from("authors")
+      .select("name, position, avatar_url, bio, links")
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) {
+      return resolveAboutProfile(null);
+    }
+
+    return resolveAboutProfile(data);
+  } catch {
+    return resolveAboutProfile(null);
+  }
 }

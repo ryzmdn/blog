@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
-import { getAdminSessionUser } from "@/lib/auth";
+import { AdminUnauthorizedError, requireAdminApi } from "@/lib/auth";
 import { uploadMediaFile, type MediaFolder } from "@/lib/admin/storage";
 
 const VALID_FOLDERS = new Set<MediaFolder>(["thumbnails", "content", "avatars"]);
 
 export async function POST(request: Request) {
-  const user = await getAdminSessionUser();
-  if (!user) {
+  try {
+    await requireAdminApi();
+  } catch (error) {
+    if (error instanceof AdminUnauthorizedError) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

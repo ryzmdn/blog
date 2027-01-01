@@ -1,10 +1,17 @@
 export type PostStatus = "draft" | "published" | "scheduled";
 
+export type AuthorLink = {
+  label: string;
+  url: string;
+};
+
 export type AuthorRow = {
   id: string;
   name: string;
   position: string;
   avatar_url: string | null;
+  bio: string;
+  links: AuthorLink[];
   created_at: string;
   updated_at: string;
 }
@@ -14,6 +21,8 @@ export type AuthorInsert = {
   name: string;
   position: string;
   avatar_url?: string | null;
+  bio?: string;
+  links?: AuthorLink[];
   created_at?: string;
   updated_at?: string;
 }
@@ -23,6 +32,8 @@ export type AuthorUpdate = {
   name?: string;
   position?: string;
   avatar_url?: string | null;
+  bio?: string;
+  links?: AuthorLink[];
   created_at?: string;
   updated_at?: string;
 }

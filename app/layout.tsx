@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { siteConfig } from "@/lib/site";
+import { buildCanonicalUrl } from "@/lib/seo";
 import { metadataKeywords } from "./metadata";
 import { PublicChrome } from "@/components/public-chrome";
 import "@/app/globals.css";
@@ -28,6 +30,12 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   keywords: metadataKeywords,
+  alternates: {
+    canonical: buildCanonicalUrl(siteConfig.url, "/"),
+    types: {
+      "application/rss+xml": buildCanonicalUrl(siteConfig.url, "/rss.xml"),
+    },
+  },
 };
 
 export default function RootLayout({
@@ -50,6 +58,7 @@ export default function RootLayout({
         >
           <PublicChrome>{children}</PublicChrome>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
